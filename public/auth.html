@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>The Cyber Hut — IAM Intelligence</title>
+<script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+</head>
+<body style="margin:0;font-family:sans-serif;background:#f5f4f0;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center;color:#52514e">
+<div>
+  <p>Please wait&hellip;</p>
+  <p style="font-size:12px"><a href="/" style="color:#2a78d6">Return to sign in</a></p>
+</div>
+<script>
+netlifyIdentity.on('login',  function(){ window.location.replace('/'); });
+netlifyIdentity.on('signup', function(){ window.location.replace('/'); });
+netlifyIdentity.init();
+</script>
+</body>
+</html>

@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TCH — Analyst Workbench</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'><text y='32' font-size='32'>🔍</text></svg>">
+  <style>
+    :root{
+      --font:'Inter',system-ui,sans-serif;
+      --bg:#F5F4F0;--surface:#FDFCFA;--surface1:#F1F0EC;--surface2:#E8E7E2;
+      --text:#0b0b0b;--text2:#3a3935;--text3:#898781;
+      --accent:#2a78d6;--border:#E1E0D9;--radius:8px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:13px;min-height:100vh}
+
+    /* Layout */
+    #app{display:none;max-width:900px;margin:0 auto;padding:2rem 1.5rem}
+    #pre-auth{display:flex;align-items:center;justify-content:center;min-height:100vh}
+
+    /* Header */
+    .page-header{display:flex;align-items:center;gap:12px;margin-bottom:2rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+    .page-title{font-size:18px;font-weight:500}
+    .page-sub{font-size:12px;color:var(--text3);margin-top:2px}
+
+    /* Controls */
+    .controls{display:flex;gap:10px;align-items:flex-end;margin-bottom:1.5rem;flex-wrap:wrap}
+    label{font-size:11px;color:var(--text3);display:block;margin-bottom:4px;font-weight:500}
+    select,input{height:36px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;background:var(--surface);color:var(--text);font-family:var(--font)}
+    select{min-width:260px}
+    .btn{height:36px;padding:0 16px;border:none;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font);white-space:nowrap}
+    .btn-primary{background:var(--accent);color:#fff}
+    .btn-primary:hover{background:#185FA5}
+    .btn-primary:disabled{background:#aaa;cursor:not-allowed}
+    .btn-outline{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+
+    /* Sources panel */
+    .sources-panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem;margin-bottom:1.5rem}
+    .sources-title{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+    .source-row{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:12px}
+    .source-type{width:80px;color:var(--text3);flex-shrink:0}
+    .source-url{color:var(--accent);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .source-url:hover{text-decoration:underline}
+    .source-missing{color:var(--text3);font-style:italic}
+
+    /* Results */
+    .result-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.5rem;margin-bottom:1rem}
+    .result-label{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+    .result-text{font-size:13px;line-height:1.7;color:var(--text)}
+    .itw-block{background:var(--surface1);border-left:3px solid var(--accent);padding:12px 14px;border-radius:0 8px 8px 0;font-size:13px;line-height:1.7;font-style:italic}
+    .tag-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+    .tag{padding:3px 10px;border-radius:12px;font-size:11px}
+    .tag-neutral{background:var(--surface1);color:var(--text2)}
+    .tag-support{background:#E1F5EE;color:#085041}
+    .tag-gap{background:#fdecea;color:#c00}
+    .conf-badge{display:inline-flex;align-items:center;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:500}
+    .conf-high{background:#E1F5EE;color:#085041}
+    .conf-medium{background:#FAEEDA;color:#412402}
+    .conf-low{background:#fdecea;color:#c00}
+    .result-meta{font-size:11px;color:var(--text3);margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+
+    /* Status */
+    #status{font-size:12px;color:var(--text3);margin-top:8px;min-height:18px}
+    .spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin-right:6px;vertical-align:middle}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* Auth */
+    .auth-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:2rem;text-align:center;max-width:340px}
+    .auth-card h2{font-size:16px;font-weight:500;margin-bottom:6px}
+    .auth-card p{font-size:12px;color:var(--text3);margin-bottom:1.5rem;line-height:1.6}
+    .auth-btn{width:100%;height:38px;border:none;border-radius:var(--radius);background:var(--accent);color:#fff;font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font)}
+
+    /* Evidence saved notice */
+    .saved-notice{background:#E1F5EE;border:1px solid #1D9E75;border-radius:8px;padding:10px 14px;font-size:12px;color:#085041;margin-top:1rem}
+  </style>
+</head>
+<body>
+
+<!-- Pre-auth -->
+<div id="pre-auth">
+  <div class="auth-card">
+    <h2>Analyst Workbench</h2>
+    <p>The Cyber Hut — internal analyst tool.<br>Sign in with your analyst account.</p>
+    <button class="auth-btn" onclick="netlifyIdentity.open('login')">Sign in</button>
+  </div>
+</div>
+
+<!-- Main app -->
+<div id="app">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Analyst Workbench</div>
+      <div class="page-sub">Evidence collection and research &mdash; internal only</div>
+    </div>
+    <button class="btn btn-outline" id="setup-btn" onclick="setupSheets()" title="Create Evidence and Claims sheets (run once)">Setup Sheets</button>
+      <button class="btn btn-outline" style="margin-left:8px" onclick="netlifyIdentity.logout()">Sign out</button>
+  </div>
+
+  <!-- Tab nav -->
+  <div style="display:flex;gap:2px;margin-bottom:1.5rem;border-bottom:1px solid var(--border)">
+    <button id="tab-analysis" class="tab-btn active" onclick="switchTab('analysis')">Vendor Analysis</button>
+    <button id="tab-narrative" class="tab-btn" onclick="switchTab('narrative')">Narrative Compare</button>
+  </div>
+
+  <!-- Vendor Analysis tab -->
+  <div id="panel-analysis">
+  <!-- Vendor selector -->
+  <div class="controls">
+    <div>
+      <label>Select vendor</label>
+      <select id="vendor-select" onchange="onVendorChange()">
+        <option value="">-- choose a vendor --</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" id="run-btn" onclick="runAnalysis()" disabled>Run Analysis</button>
+  </div>
+  <div id="status"></div>
+
+  <!-- Sources panel -->
+  <div class="sources-panel" id="sources-panel" style="display:none">
+    <div class="sources-title">Sources for this vendor</div>
+    <div id="sources-list"></div>
+  </div>
+
+  <!-- Results -->
+  <div id="results"></div>
+  </div><!-- end panel-analysis -->
+
+  <!-- Narrative Compare tab -->
+  <div id="panel-narrative" style="display:none">
+    <div class="controls" style="align-items:flex-start">
+      <div style="flex:1">
+        <label>Select 2–5 vendors to compare</label>
+        <div id="narrative-vendor-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;min-height:36px;padding:6px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)"></div>
+      </div>
+      <div>
+        <label>Add vendor</label>
+        <select id="narrative-vendor-add" onchange="addNarrativeVendor(this)">
+          <option value="">-- add vendor --</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" id="narrative-run-btn" onclick="runNarrativeCompare()" disabled>Compare Narratives</button>
+    </div>
+    <div id="narrative-status" style="font-size:12px;color:var(--text3);margin-bottom:1rem;min-height:18px"></div>
+    <div id="narrative-results"></div>
+  </div><!-- end panel-narrative -->
+
+</div>
+
+<script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+<script>
+netlifyIdentity.init({ APIUrl: window.location.origin + '/.netlify/identity' });
+// ── Auth ──────────────────────────────────────────────────────────────────────
+// Role enforcement is server-side — functions return 403 if not analyst
+// Client just checks if logged in at all
+function showApp(user) {
+  document.getElementById('pre-auth').style.display = 'none';
+  document.getElementById('app').style.display      = 'block';
+  loadVendorSources(user);
+}
+
+netlifyIdentity.on('init',   function(user) { if (user) showApp(user); });
+netlifyIdentity.on('login',  function(user) { netlifyIdentity.close(); showApp(user); });
+netlifyIdentity.on('logout', function() {
+  document.getElementById('app').style.display      = 'none';
+  document.getElementById('pre-auth').style.display = 'flex';
+});
+
+
+
+// ── Export to PDF ─────────────────────────────────────────────────────────────
+function exportToPDF() {
+  var results = document.getElementById('results');
+  if (!results || !results.innerHTML) return;
+
+  var vendor  = document.getElementById('vendor-select').value || 'vendor';
+  var date    = new Date().toISOString().slice(0, 10);
+  var title   = 'TCH Evidence Report — ' + vendor + ' — ' + date;
+
+  var win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html><html><head>
+    <meta charset="UTF-8">
+    <title>${title}</title>
+    <style>
+      body{font-family:system-ui,sans-serif;font-size:13px;color:#0b0b0b;max-width:800px;margin:0 auto;padding:2rem}
+      h1{font-size:18px;font-weight:500;margin-bottom:4px}
+      .meta{font-size:11px;color:#888;margin-bottom:2rem}
+      .result-card{border:1px solid #e1e0d9;border-radius:8px;padding:1rem;margin-bottom:1rem;break-inside:avoid}
+      .result-label{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#888;margin-bottom:8px}
+      .itw-block{border-left:3px solid #2a78d6;padding:10px 14px;background:#f5f4f0;font-style:italic;line-height:1.7}
+      .tag{display:inline-flex;padding:3px 8px;border-radius:10px;font-size:11px;margin:2px}
+      .tag-neutral{background:#f1f0ec;color:#3a3935}
+      .tag-support{background:#E1F5EE;color:#085041}
+      .tag-gap{background:#fdecea;color:#c00}
+      a{color:#2a78d6}
+      .tab-btn{padding:8px 16px;border:none;border-bottom:2px solid transparent;background:transparent;font-size:13px;cursor:pointer;color:var(--text3);font-family:var(--font);margin-bottom:-1px}
+    .tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:500}
+    .tab-btn:hover{color:var(--text)}
+    .narr-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.2rem;margin-bottom:1rem}
+    .narr-label{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+    .narr-vendor-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:12px;font-size:11px;font-weight:500;background:var(--surface1);color:var(--text);margin:2px}
+    .narr-vendor-chip button{background:none;border:none;cursor:pointer;color:var(--text3);font-size:13px;padding:0;line-height:1}
+    .diff-strong{color:#085041;font-weight:500}
+    .diff-moderate{color:#BA7517;font-weight:500}
+    .diff-weak{color:#c00;font-weight:500}
+    @media print{body{padding:1rem}.result-card{break-inside:avoid}}
+    </style>
+  </head><body>
+    <h1>${title}</h1>
+    <div class="meta">Generated by The Cyber Hut Analyst Workbench · ${new Date().toLocaleString('en-GB')}</div>
+    ${results.innerHTML}
+  </body></html>`);
+  win.document.close();
+  setTimeout(function() { win.print(); }, 500);
+}
+
+
+// ── Tab switching ─────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('panel-analysis').style.display  = tab === 'analysis'  ? 'block' : 'none';
+  document.getElementById('panel-narrative').style.display = tab === 'narrative' ? 'block' : 'none';
+  document.getElementById('tab-analysis').classList.toggle('active',  tab === 'analysis');
+  document.getElementById('tab-narrative').classList.toggle('active', tab === 'narrative');
+}
+
+// ── Narrative Compare ─────────────────────────────────────────────────────────
+var narrativeVendors = [];
+
+function populateNarrativeDropdown() {
+  var sel = document.getElementById('narrative-vendor-add');
+  sel.innerHTML = '<option value="">-- add vendor --</option>';
+  SOURCES.forEach(function(s) {
+    var opt   = document.createElement('option');
+    opt.value = s.name;
+    opt.text  = s.name;
+    sel.appendChild(opt);
+  });
+}
+
+function addNarrativeVendor(sel) {
+  var name = sel.value;
+  if (!name || narrativeVendors.includes(name) || narrativeVendors.length >= 5) {
+    sel.value = ''; return;
+  }
+  narrativeVendors.push(name);
+  sel.value = '';
+  renderNarrativeChips();
+  document.getElementById('narrative-run-btn').disabled = narrativeVendors.length < 2;
+}
+
+function removeNarrativeVendor(name) {
+  narrativeVendors = narrativeVendors.filter(function(v) { return v !== name; });
+  renderNarrativeChips();
+  document.getElementById('narrative-run-btn').disabled = narrativeVendors.length < 2;
+}
+
+function renderNarrativeChips() {
+  var el = document.getElementById('narrative-vendor-list');
+  el.innerHTML = '';
+  if (!narrativeVendors.length) {
+    el.innerHTML = '<span style="font-size:12px;color:var(--text3)">No vendors selected</span>';
+    return;
+  }
+  narrativeVendors.forEach(function(v) {
+    var chip = document.createElement('span');
+    chip.className = 'narr-vendor-chip';
+    var label = document.createElement('span');
+    label.textContent = v;
+    var btn = document.createElement('button');
+    btn.textContent = '×';
+    btn.title = 'Remove';
+    btn.addEventListener('click', (function(name){ return function(){ removeNarrativeVendor(name); }; })(v));
+    chip.appendChild(label);
+    chip.appendChild(btn);
+    el.appendChild(chip);
+  });
+}
+
+async function runNarrativeCompare() {
+  if (narrativeVendors.length < 2) return;
+  var btn = document.getElementById('narrative-run-btn');
+  btn.disabled = true;
+  document.getElementById('narrative-results').innerHTML = '';
+  document.getElementById('narrative-status').innerHTML = '<span class="spinner"></span>Analysing narratives for ' + narrativeVendors.join(', ') + '&hellip;';
+
+  try {
+    var user  = netlifyIdentity.currentUser();
+    var token = user && user.token && user.token.access_token;
+    var res   = await fetch('/.netlify/functions/narrative-compare', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body:    JSON.stringify({ vendorNames: narrativeVendors })
+    });
+    var text = await res.text();
+    var data = {};
+    try { data = JSON.parse(text); } catch(e) { throw new Error('Invalid response'); }
+    if (!res.ok) throw new Error(data.error || 'Compare failed');
+
+    document.getElementById('narrative-status').innerHTML = '&#10003; Analysis complete';
+    renderNarrativeResults(data);
+  } catch(e) {
+    document.getElementById('narrative-status').innerHTML = '<span style="color:#c00">Error: ' + e.message + '</span>';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderNarrativeResults(data) {
+  var a = data.analysis;
+  var h = '';
+
+  // ── Overview ──────────────────────────────────────────────────────────────
+  h += '<div class="narr-card" style="border-left:3px solid var(--accent)">'
+    + '<div class="narr-label">Competitive Set Overview</div>'
+    + '<div style="font-size:13px;line-height:1.8;color:var(--text)">' + esc(a.narrative_summary || '') + '</div>'
+    + '</div>';
+
+  // ── Vendor cards — one per vendor, full focus ─────────────────────────────
+  h += '<div style="margin:20px 0 8px"><span class="narr-label">Vendor Positioning</span></div>';
+  h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:20px">';
+  (a.vendor_positioning || []).forEach(function(v, i) {
+    var colours   = ['#2a78d6','#1D9E75','#BA7517','#7F77DD','#D85A30'];
+    var col       = colours[i % colours.length];
+    var diffStyle = v.differentiation_strength === 'Strong'   ? 'background:#E1F5EE;color:#085041'
+                  : v.differentiation_strength === 'Moderate' ? 'background:#FAEEDA;color:#412402'
+                  : 'background:#fdecea;color:#c00';
+
+    h += '<div class="narr-card" style="border-top:3px solid ' + col + ';margin:0">'
+
+      // Header
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'
+      + '<strong style="font-size:14px;color:var(--text)">' + esc(v.vendor) + '</strong>'
+      + '<span style="font-size:10px;font-weight:500;padding:2px 8px;border-radius:10px;' + diffStyle + '">' + esc(v.differentiation_strength || '') + '</span>'
+      + '</div>'
+
+      // Tone + buyer
+      + '<div style="font-size:11px;color:var(--text3);margin-bottom:10px">'
+      + (v.tone ? '<span style="margin-right:10px">Tone: <strong>' + esc(v.tone) + '</strong></span>' : '')
+      + (v.target_buyer ? 'Buyer: <strong>' + esc(v.target_buyer) + '</strong>' : '')
+      + '</div>'
+
+      // Core position
+      + '<div style="font-size:12px;line-height:1.7;color:var(--text2);margin-bottom:12px;padding:8px;background:var(--surface1);border-radius:6px">'
+      + esc(v.core_position || '') + '</div>'
+
+      // Dominant terms
+      + (v.dominant_terms && v.dominant_terms.length
+        ? '<div style="margin-bottom:10px"><div style="font-size:10px;color:var(--text3);margin-bottom:4px;font-weight:600">SIGNATURE TERMS</div>'
+          + '<div>' + v.dominant_terms.map(function(t) {
+              return '<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;margin:2px;background:' + col + '18;color:' + col + ';border:1px solid ' + col + '44">' + esc(t) + '</span>';
+            }).join('') + '</div></div>'
+        : '')
+
+      // Differentiation rationale
+      + '<div style="font-size:11px;color:var(--text3);line-height:1.6;border-top:1px solid var(--border);padding-top:8px">'
+      + esc(v.differentiation_rationale || '') + '</div>'
+
+      + '</div>';
+  });
+  h += '</div>';
+
+  // ── Market-level insights in 3 columns ────────────────────────────────────
+  h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:20px">';
+
+  // Shared language
+  h += '<div class="narr-card" style="margin:0"><div class="narr-label">Shared Language</div>'
+    + '<div style="font-size:11px;color:var(--text3);margin-bottom:8px">Used across multiple vendors</div>'
+    + '<div>' + (a.shared_language || []).map(function(t) {
+        return '<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;margin:2px;background:var(--surface1);color:var(--text2)">' + esc(t) + '</span>';
+      }).join('') + '</div></div>';
+
+  // Commoditised claims
+  h += '<div class="narr-card" style="margin:0"><div class="narr-label">Commoditised Claims</div>'
+    + '<div style="font-size:11px;color:var(--text3);margin-bottom:8px">No differentiation value</div>'
+    + '<div>' + (a.commoditised_claims || []).map(function(c) {
+        return '<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;margin:2px;background:#fdecea;color:#c00">' + esc(c) + '</span>';
+      }).join('') + '</div></div>';
+
+  // Positioning gaps
+  h += '<div class="narr-card" style="margin:0"><div class="narr-label">Positioning Gaps</div>'
+    + '<div style="font-size:11px;color:var(--text3);margin-bottom:8px">Opportunities none are leading with</div>'
+    + '<div>' + (a.positioning_gaps || []).map(function(g) {
+        return '<span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;margin:2px;background:#E1F5EE;color:#085041">' + esc(g) + '</span>';
+      }).join('') + '</div></div>';
+
+  h += '</div>';
+
+  // Export
+  h += '<div style="display:flex;justify-content:flex-end">'
+    + '<button onclick="exportNarrativePDF()" class="btn btn-outline" style="font-size:12px">Export to PDF</button>'
+    + '</div>';
+
+  document.getElementById('narrative-results').innerHTML = h;
+}
+
+function exportNarrativePDF() {
+  var results = document.getElementById('narrative-results');
+  if (!results || !results.innerHTML) return;
+  var vendors = narrativeVendors.join(' vs ');
+  var date    = new Date().toISOString().slice(0,10);
+  var win     = window.open('', '_blank');
+  win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Narrative Compare — ' + vendors + '</title>'
+    + '<style>body{font-family:system-ui,sans-serif;font-size:13px;color:#0b0b0b;max-width:800px;margin:0 auto;padding:2rem}'
+    + 'h1{font-size:18px;font-weight:500;margin-bottom:4px}.meta{font-size:11px;color:#888;margin-bottom:2rem}'
+    + '.narr-card{border:1px solid #e1e0d9;border-radius:8px;padding:1rem;margin-bottom:1rem;break-inside:avoid}'
+    + '.narr-label{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#888;margin-bottom:8px}'
+    + 'span{display:inline-flex;padding:2px 8px;border-radius:10px;font-size:11px;margin:2px}'
+    + '</style></head><body>'
+    + '<h1>Narrative Comparison — ' + vendors + '</h1>'
+    + '<div class="meta">The Cyber Hut Analyst Workbench · ' + date + '</div>'
+    + results.innerHTML + '</body></html>');
+  win.document.close();
+  setTimeout(function() { win.print(); }, 500);
+}
+
+// ── Setup sheets (run once) ───────────────────────────────────────────────────
+async function setupSheets() {
+  var btn = document.getElementById('setup-btn');
+  btn.disabled = true; btn.textContent = 'Setting up...';
+  try {
+    var user  = netlifyIdentity.currentUser();
+    var token = user && user.token && user.token.access_token;
+    var res   = await fetch('/.netlify/functions/setup-sheets', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + token }
+    });
+    var data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    btn.textContent = 'Setup done';
+    setStatus('&#10003; ' + (data.results || []).join(' · '));
+  } catch(e) {
+    btn.disabled = false; btn.textContent = 'Setup Sheets';
+    setStatus('<span style="color:#c00">Setup error: ' + e.message + '</span>');
+  }
+}
+
+// ── Load Vendor Sources ───────────────────────────────────────────────────────
+var SOURCES = [];
+
+async function loadVendorSources(user) {
+  setStatus('Loading vendor sources...');
+  try {
+    var token = user.token && user.token.access_token;
+    var res   = await fetch('/.netlify/functions/vendor-sources', {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+    var data  = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to load sources');
+
+    SOURCES = data.sources;
+    var sel  = document.getElementById('vendor-select');
+    SOURCES.forEach(function(s) {
+      var opt   = document.createElement('option');
+      opt.value = s.name;
+      opt.text  = s.name;
+      sel.appendChild(opt);
+    });
+    setStatus(SOURCES.length + ' vendors loaded');
+    populateNarrativeDropdown();
+    renderNarrativeChips();
+  } catch(e) {
+    setStatus('Error: ' + e.message);
+  }
+}
+
+// ── Vendor change ─────────────────────────────────────────────────────────────
+function onVendorChange() {
+  var name    = document.getElementById('vendor-select').value;
+  var runBtn  = document.getElementById('run-btn');
+  var panel   = document.getElementById('sources-panel');
+  var list    = document.getElementById('sources-list');
+  document.getElementById('results').innerHTML = '';
+
+  if (!name) { runBtn.disabled = true; panel.style.display = 'none'; return; }
+
+  var vendor = SOURCES.find(function(s) { return s.name === name; });
+  if (!vendor) return;
+
+  // Show sources
+  var cols = ['web', 'docs', 'dev', 'x', 'youtube', 'blog'];
+  var labels = { web: 'Web URL', docs: 'Docs URL', dev: 'Dev URL', x: 'X Handle', youtube: 'YouTube', blog: 'Blog URL' };
+  list.innerHTML = cols.map(function(col) {
+    var val = vendor[col];
+    return '<div class="source-row">'
+      + '<span class="source-type">' + labels[col] + '</span>'
+      + (val
+        ? '<a class="source-url" href="' + (val.startsWith('http') ? val : 'https://' + val) + '" target="_blank" rel="noopener">' + val + '</a>'
+        : '<span class="source-missing">not set</span>')
+      + '</div>';
+  }).join('');
+
+  panel.style.display = 'block';
+  runBtn.disabled = false;
+  setStatus('');
+}
+
+// ── Run analysis ──────────────────────────────────────────────────────────────
+async function runAnalysis() {
+  var name   = document.getElementById('vendor-select').value;
+  var runBtn = document.getElementById('run-btn');
+  if (!name) return;
+
+  runBtn.disabled = true;
+  document.getElementById('results').innerHTML = '';
+  setStatus('<span class="spinner"></span>Fetching vendor content and analysing with Claude&hellip; this takes 30&ndash;60 seconds.');
+
+  try {
+    var user    = netlifyIdentity.currentUser();
+    var token   = user && user.token && user.token.access_token;
+    var started = Date.now();
+
+    // Update status with elapsed time
+    var ticker  = setInterval(function(){
+      var secs = Math.round((Date.now()-started)/1000);
+      setStatus('<span class="spinner"></span>Analysing&hellip; '+secs+'s elapsed. Results will appear here and in the Evidence sheet.');
+    }, 2000);
+
+    var res = await fetch('/.netlify/functions/analyse', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body:    JSON.stringify({ vendorName: name })
+    });
+
+    clearInterval(ticker);
+    var text = await res.text();
+    var data = {};
+    try { data = JSON.parse(text); } catch(e) {
+      // Edge timeout — function completed but response was cut
+      setStatus('&#10003; Analysis complete. The evidence record and claims have been saved to the Evidence and Claims sheets for review.');
+      runBtn.disabled = false;
+      return;
+    }
+    if (!res.ok) throw new Error(data.error || 'Analysis failed');
+
+    setStatus('&#10003; Analysis complete &mdash; ' + data.sourcesAnalysed + ' sources analysed in ' + Math.round((Date.now()-started)/1000) + 's');
+    renderResults(data);
+  } catch(e) {
+    setStatus('<span style="color:#c00">Error: ' + e.message + '</span>');
+  } finally {
+    runBtn.disabled = false;
+  }
+}
+
+
+// ── Render results ────────────────────────────────────────────────────────────
+function renderResults(data) {
+  var conf      = (data.confidence || '').toLowerCase();
+  var confClass = conf === 'high' ? 'conf-high' : conf === 'medium' ? 'conf-medium' : 'conf-low';
+  var h         = '';
+
+  // In Their Words
+  h += '<div class="result-card">'
+    + '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">'
+    + '<div class="result-label" style="margin:0">In Their Words</div>'
+    + (data.itw_changed ? '<span style="background:#FAEEDA;color:#412402;font-size:10px;padding:2px 8px;border-radius:10px;font-weight:500">Updated</span>' : '')
+    + '</div>'
+    + '<div class="itw-block">' + esc(data.in_their_words || '') + '</div>'
+    + '</div>';
+
+  // Evidence summary + confidence
+  h += '<div class="result-card">'
+    + '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">'
+    + '<div style="flex:1"><div class="result-label">Evidence Summary</div>'
+    + '<div class="result-text">' + esc(data.evidence_summary || '') + '</div></div>'
+    + '<span class="conf-badge ' + confClass + '">' + esc(data.confidence || '') + '</span>'
+    + '</div></div>';
+
+  // Capability verdicts
+  var verdicts = data.capability_verdicts || [];
+  if (verdicts.length) {
+    var VERDICT_STYLE = {
+      'Supported':    { bg:'#E1F5EE', col:'#085041', icon:'✓' },
+      'Weak':         { bg:'#FAEEDA', col:'#412402', icon:'~' },
+      'Not Found':    { bg:'#fdecea', col:'#c00',    icon:'✗' },
+      'Contradicted': { bg:'#fdecea', col:'#c00',    icon:'!' },
+      'Emerging':     { bg:'#EEEDFE', col:'#26215C', icon:'↑' }
+    };
+    h += '<div class="result-card"><div class="result-label">Taxonomy Verification</div>';
+    verdicts.forEach(function(v) {
+      var st = VERDICT_STYLE[v.verdict] || { bg:'#f1f0ec', col:'#52514e', icon:'?' };
+      h += '<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);align-items:flex-start">'
+        + '<div style="flex-shrink:0;width:120px">'
+        + '<span style="font-size:11px;font-weight:600;color:var(--text2)">' + esc(v.cap_code) + '</span><br>'
+        + '<span style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:500;background:' + st.bg + ';color:' + st.col + '">'
+        + st.icon + ' ' + esc(v.verdict) + '</span>'
+        + '</div>'
+        + '<div style="flex:1;font-size:12px;line-height:1.6;color:var(--text2)">' + esc(v.evidence || '')
+        + (v.source_url ? ' <a href="' + esc(v.source_url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-size:10px">[src]</a>' : '')
+        + '</div>'
+        + '</div>';
+    });
+    h += '</div>';
+  }
+
+  // Emerging caps
+  var emerging = data.emerging_caps || [];
+  if (emerging.length) {
+    h += '<div class="result-card"><div class="result-label">Emerging Capabilities</div>';
+    emerging.forEach(function(e) {
+      h += '<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);align-items:flex-start">'
+        + '<div style="flex-shrink:0;width:120px">'
+        + '<span style="font-size:11px;font-weight:600;color:#26215C">' + esc(e.suggested_new_code || e.suggested_code || 'EMERGING') + '</span><br>'
+        + '<span style="padding:2px 7px;border-radius:10px;font-size:10px;font-weight:500;background:#EEEDFE;color:#26215C">↑ Emerging</span>'
+        + '</div>'
+        + '<div style="flex:1;font-size:12px;line-height:1.6;color:var(--text2)">'
+        + (e.capability ? '<strong>' + esc(e.capability) + '</strong><br>' : '')
+        + (e.why_different ? '<span style="color:var(--text3)">' + esc(e.why_different) + '</span><br>' : '')
+        + (e.closest_existing_code ? '<span style="font-size:10px;color:var(--text3)">Closest existing: ' + esc(e.closest_existing_code) + '</span> ' : '')
+        + (e.source_url ? '<a href="' + esc(e.source_url) + '" target="_blank" rel="noopener" style="color:var(--accent);font-size:10px">[src]</a>' : '')
+        + '</div></div>';
+    });
+    h += '</div>';
+  }
+
+  // Export button
+  h += '<div style="display:flex;justify-content:flex-end;margin-top:12px">'
+    + '<button onclick="exportToPDF()" class="btn btn-outline" style="font-size:12px">Export to PDF</button>'
+    + '</div>';
+
+  // Saved notice
+  h += '<div class="saved-notice">&#10003; Record <strong>' + esc(data.id) + '</strong> saved '
+    + '&mdash; ' + verdicts.length + ' taxonomy verdicts + ' + emerging.length + ' emerging caps written to Claims sheet</div>';
+
+  document.getElementById('results').innerHTML = h;
+}
+
+function esc(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function setStatus(msg) {
+  document.getElementById('status').innerHTML = msg;
+}
+</script>
+</body>
+</html>

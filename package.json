@@ -1,0 +1,10 @@
+{
+  "name": "tch-member-area",
+  "version": "2.0.0",
+  "private": true,
+  "description": "The Cyber Hut member area: vendor matrix, market intelligence, reports and training",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "stripe": "^17.0.0"
+  }
+}
